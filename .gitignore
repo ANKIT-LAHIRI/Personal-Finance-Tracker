@@ -1,4 +1,15 @@
+# Build output
 /target/
+.mvn/wrapper/maven-wrapper.jar
+
+# IDEs
 /.idea/
 *.iml
+/.vscode/
+/.settings/
+.classpath
+.project
+
+# OS and logs
 .DS_Store
+*.log

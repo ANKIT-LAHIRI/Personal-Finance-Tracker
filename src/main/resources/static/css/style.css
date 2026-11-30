@@ -77,7 +77,8 @@ form { display: flex; flex-direction: column; gap: 12px; }
 .actions { display: flex; gap: 8px; }
 
 .type-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.type-toggle input { position: absolute; opacity: 0; pointer-events: none; }
+.type-toggle label { position: relative; }
+.type-toggle input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
 .type-toggle span {
   display: block; text-align: center; padding: 8px; border: 1px solid var(--border);
   border-radius: 8px; cursor: pointer; color: var(--muted);

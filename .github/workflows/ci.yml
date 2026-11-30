@@ -18,6 +18,14 @@ jobs:
           cache: maven
       - name: Compile, run all tests and package
         run: ./mvnw -B verify
+      - name: Smoke test the packaged app (H2, UI, Swagger, H2 console)
+        run: |
+          java -jar target/personal-finance-tracker-*.jar > app.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://localhost:8080/api/transactions > /dev/null && break; sleep 2; done
+          curl -fsS http://localhost:8080/ | grep -q "Personal Finance Tracker"
+          curl -fsSL -o /dev/null http://localhost:8080/swagger-ui.html
+          curl -fsSL -o /dev/null http://localhost:8080/h2-console/
+          curl -fsS http://localhost:8080/api/transactions/summary
       - name: Upload the runnable jar
         uses: actions/upload-artifact@v4
         with:
@@ -56,3 +64,24 @@ jobs:
           DB_URL: jdbc:postgresql://localhost:5432/financedb
           DB_USERNAME: finance
           DB_PASSWORD: finance
+
+  docker:
+    name: Docker Compose smoke test (app + PostgreSQL)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build and start the containers
+        run: docker compose up -d --build
+      - name: Create and read a transaction through the API
+        run: |
+          for i in $(seq 1 60); do curl -fs http://localhost:8080/api/transactions > /dev/null && break; sleep 2; done
+          curl -fsS -X POST http://localhost:8080/api/transactions \
+            -H "Content-Type: application/json" \
+            -d '{"title": "Smoke test", "amount": 99.50, "type": "EXPENSE", "category": "Test"}'
+          curl -fsS http://localhost:8080/api/transactions/summary | grep -q '"transactionCount":1'
+      - name: Show container logs if something failed
+        if: failure()
+        run: docker compose logs
+      - name: Stop the containers
+        if: always()
+        run: docker compose down -v
